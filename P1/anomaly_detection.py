@@ -105,7 +105,18 @@ def load_sensor_data(
     data = data[~data.index.duplicated(keep="first")]
 
     if start_date is not None or end_date is not None:
-        data = data.loc[start_date:end_date]
+
+        data = data.loc[data.index.notna()].sort_index()
+
+        start = pd.to_datetime(start_date) if start_date is not None else None
+        end = pd.to_datetime(end_date) if end_date is not None else None
+
+        if start is not None:
+            data = data.loc[data.index >= start]
+
+        if end is not None:
+            data = data.loc[data.index <= end]
+
     return data
 
 
@@ -1107,7 +1118,7 @@ def evaluate_results(y_true, results: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("method")
 
 
-def plot_validation_result(result: pd.DataFrame, y_true, title="Detector validation"):
+def plot_validation_result(result: pd.DataFrame, y_true, title="Detector validation", show_limits: bool = True,):
     """Plot detector predictions together with known/validated anomalies."""
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -1118,16 +1129,16 @@ def plot_validation_result(result: pd.DataFrame, y_true, title="Detector validat
                         subplot_titles=(title, "Predicted vs known anomaly labels"),
                         vertical_spacing=0.10)
     fig.add_trace(go.Scatter(x=result.index, y=result["value"], mode="lines", name="Measurements", line={"color": "#2C5282", "width": 1.6}), row=1, col=1)
-
-    if {"lower_bound", "upper_bound"}.issubset(result.columns):
-        for column, label in (("lower_bound", "Lower limit"), ("upper_bound", "Upper limit")):
-            bounds = result[column].replace([np.inf, -np.inf], np.nan)
-            if bounds.notna().any():
-                fig.add_trace(
-                    go.Scatter(x=result.index, y=bounds, mode="lines",
-                               name=label, line={"dash": "dash", "color": "#909090", "width": 1.5}),
-                    row=1, col=1,
-                )
+    if show_limits:
+        if {"lower_bound", "upper_bound"}.issubset(result.columns):
+            for column, label in (("lower_bound", "Lower limit"), ("upper_bound", "Upper limit")):
+                bounds = result[column].replace([np.inf, -np.inf], np.nan)
+                if bounds.notna().any():
+                    fig.add_trace(
+                        go.Scatter(x=result.index, y=bounds, mode="lines",
+                                   name=label, line={"dash": "dash", "color": "#909090", "width": 1.5}),
+                        row=1, col=1,
+                    )
     pred = result["is_anomaly"].fillna(False)
     fig.add_trace(go.Scatter(x=result.index[truth], y=result.loc[truth, "value"], mode="markers",
                              marker=_validated_marker(), name="Known anomaly"), row=1, col=1)
@@ -1140,9 +1151,8 @@ def plot_validation_result(result: pd.DataFrame, y_true, title="Detector validat
     _plot_style(fig, height=650)
     return fig
 
-
 def plot_confusion_matrix(y_true, y_pred, title="Confusion matrix"):
-    """Plot a 2x2 confusion matrix with counts."""
+    """Plot a 2x2 confusion matrix with TP, TN, FP, and FN labels."""
     import matplotlib.pyplot as plt
     from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
@@ -1150,15 +1160,47 @@ def plot_confusion_matrix(y_true, y_pred, title="Confusion matrix"):
     pred = pd.Series(y_pred).reindex(true.index, fill_value=False).astype(bool)
 
     cm = confusion_matrix(true, pred, labels=[False, True])
+
     disp = ConfusionMatrixDisplay(
         confusion_matrix=cm,
         display_labels=["Normal", "Anomaly"],
     )
     disp.plot(values_format="d", cmap="Blues", colorbar=False)
+
+    # Replace numerical annotations with classification labels.
+    labels = [["TN", "FP"], ["FN", "TP"]]
+
+    for i in range(2):
+        for j in range(2):
+            disp.text_[i, j].set_text(
+                f"{labels[i][j]}\n{cm[i, j]}"
+            )
+            disp.text_[i, j].set_fontsize(12)
+            disp.text_[i, j].set_fontweight("bold")
+
     disp.ax_.set_title(title)
     disp.figure_.set_facecolor("#FFFFFF")
     disp.ax_.set_facecolor("#F3F6FA")
-    return disp.ax_
+
+    return None
+# def plot_confusion_matrix(y_true, y_pred, title="Confusion matrix"):
+#     """Plot a 2x2 confusion matrix with counts."""
+#     import matplotlib.pyplot as plt
+#     from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+#
+#     true = pd.Series(y_true).astype(bool)
+#     pred = pd.Series(y_pred).reindex(true.index, fill_value=False).astype(bool)
+#
+#     cm = confusion_matrix(true, pred, labels=[False, True])
+#     disp = ConfusionMatrixDisplay(
+#         confusion_matrix=cm,
+#         display_labels=["Normal", "Anomaly"],
+#     )
+#     disp.plot(values_format="d", cmap="Blues", colorbar=False)
+#     disp.ax_.set_title(title)
+#     disp.figure_.set_facecolor("#FFFFFF")
+#     disp.ax_.set_facecolor("#F3F6FA")
+#     return None
 
 
 def roc_analysis(y_true, scores):
@@ -1174,22 +1216,90 @@ def roc_analysis(y_true, scores):
     return fpr, tpr, thresholds, roc_auc
 
 
-def plot_roc_curve(fpr, tpr, roc_auc=None, title="ROC curve"):
-    """Plot an ROC curve and the no-skill diagonal."""
+# def plot_roc_curve(fpr, tpr, roc_auc=None, title="ROC curve"):
+#     """Plot an ROC curve and the no-skill diagonal."""
+#     import matplotlib.pyplot as plt
+#
+#     fig, ax = plt.subplots()
+#     fig.patch.set_facecolor("#FFFFFF")
+#     ax.set_facecolor("#F3F6FA")
+#     ax.grid(alpha=0.2)
+#     label = f"ROC (AUC = {roc_auc:.3f})" if roc_auc is not None else "ROC"
+#     ax.plot(fpr, tpr, label=label, color=PLOT_COLORS["measurement"], linewidth=2)
+#     ax.plot([0, 1], [0, 1], linestyle="--", color=PLOT_COLORS["reference"], label="Random classifier")
+#     ax.set_xlabel("False positive rate")
+#     ax.set_ylabel("True positive rate (recall)")
+#     ax.set_title(title)
+#     ax.set_xlim(0, 1)
+#     ax.set_ylim(0, 1)
+#     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+#     fig.subplots_adjust(right=0.76)
+#     return ax
+
+def plot_roc_curve(
+    fpr=None,
+    tpr=None,
+    roc_auc=None,
+    title="ROC curve",
+    curves=None,
+):
+    """Plot a single ROC curve or compare multiple algorithms.
+
+    Parameters
+    ----------
+    fpr, tpr : array-like, optional
+        False-positive and true-positive rates for one algorithm.
+    roc_auc : float, optional
+        Area under the ROC curve for one algorithm.
+    title : str
+        Figure title.
+    curves : dict, optional
+        Mapping of algorithm names to (fpr, tpr, auc) tuples.
+    """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(7, 6))
     fig.patch.set_facecolor("#FFFFFF")
     ax.set_facecolor("#F3F6FA")
-    ax.grid(alpha=0.2)
-    label = f"ROC (AUC = {roc_auc:.3f})" if roc_auc is not None else "ROC"
-    ax.plot(fpr, tpr, label=label, color=PLOT_COLORS["measurement"], linewidth=2)
-    ax.plot([0, 1], [0, 1], linestyle="--", color=PLOT_COLORS["reference"], label="Random classifier")
-    ax.set_xlabel("False positive rate")
-    ax.set_ylabel("True positive rate (recall)")
+
+    if curves is not None:
+        # Plot multiple algorithms.
+        for name, (fpr_i, tpr_i, auc_i) in curves.items():
+            ax.plot(
+                fpr_i,
+                tpr_i,
+                linewidth=2,
+                label=f"{name} (AUC = {auc_i:.3f})",
+            )
+    else:
+        # Preserve existing single-algorithm usage.
+        if fpr is None or tpr is None or roc_auc is None:
+            raise ValueError(
+                "Provide fpr, tpr, roc_auc or a dictionary of curves."
+            )
+
+        ax.plot(
+            fpr,
+            tpr,
+            linewidth=2,
+            label=f"ROC (AUC = {roc_auc:.3f})",
+        )
+
+    # Random-classifier reference.
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="#909090",
+        label="Random classifier",
+    )
+
+    ax.set_xlabel("False Positive Rate")
+    ax.set_ylabel("True Positive Rate")
     ax.set_title(title)
     ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
-    fig.subplots_adjust(right=0.76)
-    return ax
+    ax.set_ylim(0, 1.02)
+    ax.legend(loc="lower right")
+    ax.grid(alpha=0.3)
+
+    return None
