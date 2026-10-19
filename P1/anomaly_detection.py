@@ -1303,3 +1303,86 @@ def plot_roc_curve(
     ax.grid(alpha=0.3)
 
     return None
+
+def parameter_sensitivity(
+    detector,
+    data,
+    y_true,
+    parameter,
+    values,
+    plot=True,
+    print_results=True,
+    **kwargs,
+):
+    """Evaluate detector performance across different parameter values."""
+
+    import matplotlib.pyplot as plt
+
+    rows = []
+
+    for value in values:
+
+        # Run the detector with the current parameter value.
+        result = detector(
+            data,
+            **{parameter: value},
+            **kwargs,
+        )
+
+        # Evaluate against known anomalies.
+        metrics = evaluate_detector(
+            y_true,
+            result["is_anomaly"],
+        )
+
+        # Store performance metrics.
+        rows.append({
+            parameter: value,
+            "precision": metrics["precision"],
+            "recall": metrics["recall"],
+            "f1": metrics["f1"],
+        })
+
+    sensitivity_results = pd.DataFrame(rows)
+
+    # Print formatted results.
+    if print_results:
+        print(
+            f"{parameter.capitalize():>12}"
+            f"{'Precision':>12}"
+            f"{'Recall':>12}"
+            f"{'F1':>12}"
+        )
+        print("-" * 48)
+
+        for row in rows:
+            print(
+                f"{str(row[parameter]):>12}"
+                f"{row['precision']:>12.4f}"
+                f"{row['recall']:>12.4f}"
+                f"{row['f1']:>12.4f}"
+            )
+
+    # Plot sensitivity analysis.
+    if plot:
+        ax = sensitivity_results.plot(
+            x=parameter,
+            y=["precision", "recall", "f1"],
+            marker="o",
+            linewidth=2,
+            figsize=(8, 5),
+        )
+
+        ax.set_xlabel(parameter.replace("_", " ").capitalize())
+        ax.set_ylabel("Performance")
+        ax.set_title(
+            f"{detector.__name__}: sensitivity to {parameter}"
+        )
+        ax.set_ylim(0, 1.05)
+        ax.grid(alpha=0.3)
+        ax.legend(title=None)
+
+        plt.tight_layout()
+        plt.show()
+
+    return sensitivity_results
