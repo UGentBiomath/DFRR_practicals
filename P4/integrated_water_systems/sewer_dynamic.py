@@ -4,7 +4,7 @@ conservative ammonium and first-order biodegradable COD, and storm runoff.
 Units: time day, volume m3, flow m3/day, concentration mg/L, mass g.
 1 m3 * 1 mg/L = 1 g. Subdaily forcing is illustrative, not measured intensity.
 An explicit mass-conserving finite-volume update keeps volume nonnegative and
-prevents overflowing physical storage. This is NOT a hydraulic Saint-Venant model.
+prevents overflowing physical storage.
 """
 from dataclasses import dataclass
 import numpy as np

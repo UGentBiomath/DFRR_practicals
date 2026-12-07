@@ -1,4 +1,4 @@
-"""Plotting helpers keep notebook cells short; return matplotlib figures."""
+"""Plotting helpers."""
 import numpy as np
 import matplotlib.pyplot as plt
 import networkx as nx

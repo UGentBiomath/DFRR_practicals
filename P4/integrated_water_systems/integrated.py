@@ -1,4 +1,4 @@
-"""Incremental coupling of the retained P4 models.
+"""Incremental coupling of the retained integrated models.
 
 Households: daily ODE + events; sewer: subdaily conservative finite-volume
 balance; WWTP: illustrative screening OR the original dynamic ASM1/BSM1;

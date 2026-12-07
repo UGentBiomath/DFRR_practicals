@@ -1211,7 +1211,7 @@ def compare_scenarios(results, *, limits=None, exclude_initial_days=0):
     return pd.DataFrame.from_dict(rows, orient='index').rename_axis('scenario')
 
 
-# Reusable, restrained colour palette for teaching figures.
+# Reusable, restrained colour palette for figures.
 PLOT_COLORS = ('#0a64c8', '#328c83', '#d77565', '#d2a13f', '#775ca8', '#516476')
 
 
@@ -1713,7 +1713,7 @@ def run_scenario(influent, *, config=None, initial_state=None,
 
 
 # -----------------------------------------------------------------------------
-# P3 teaching tools: cached experiments and fast, post-simulation exploration
+# P3 tools: cached experiments and fast, post-simulation exploration
 # -----------------------------------------------------------------------------
 import pickle
 import hashlib
@@ -1912,7 +1912,7 @@ def residual_diagnostics(observed, predicted):
 
 def make_synthetic_observations(predicted, *, bias=0., noise_std=0.3,
                                 seed=42):
-    """Reproducible teaching data; NOT field measurements."""
+    """Reproducible data; NOT field measurements."""
     rng = np.random.default_rng(seed)
     values = np.asarray(predicted, dtype=float)
     return values + bias + rng.normal(0, noise_std, size=values.shape)
@@ -1961,7 +1961,7 @@ def check_widgets():
 
 def simulate(influent, config=None, *, initial_state=None, progress=True,
              verbose=True, rtol=1e-5, atol=1e-7, **kwargs):
-    """Student-friendly single-scenario runner with reproducible defaults."""
+    """Single-scenario runner with reproducible defaults."""
     return run_scenario(influent, config=config or {}, initial_state=initial_state,
                         progress=progress, verbose=verbose, rtol=rtol, atol=atol,
                         **kwargs)

@@ -1,4 +1,4 @@
-"""Public student interface for Practical 4. Import once: import p4 as water."""
+"""Public interface for Practical 4."""
 from dataclasses import replace
 from copy import deepcopy
 from pathlib import Path

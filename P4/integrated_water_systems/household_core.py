@@ -1,5 +1,5 @@
-"""Selected original household functions from models_kg.py; control equations retained.
-The teaching adapter applies events at daily boundaries and records their transfers.
+"""Household model functions and control schemes.
+The adapter applies events at daily boundaries and records their transfers.
 """
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -22,7 +22,7 @@ def initialize_parameters(A_roof, months):
     Excess_RW = 0 # excess water in case of heavy rain
 
     # Contamination parameters
-    RWCONT = 7.7 * 1000 # Rainwater concentration in mg/m^3 
+    RWCONT = 7.7 * 1000 # Rainwater concentration in mg/m^3
     initCONTtankPGW = 10 * 1000  # Initial contamination in PGW tank in mg/m^3
     molar_mass_chloride = 35.45  # Molar mass of Cl⁻ in g/mol
     C_PGW_limit = 350  * 1000  # Contaminant concentration limit in PGW in mg/m³
@@ -94,10 +94,10 @@ def mass_balance(t, y, flows_from_RW, RO_parameters, average_daily_harvested_rai
     # [Q_RWPW, Q_RWPGW] = flowrates_from_RW(PW, RW, PGW, params['PW_capacity'], params['PGW_capacity'], params['lvl_of_PW'], flag)
     [Q_RWPW, Q_RWPGW] = flows_from_RW
 
-    
+
     # **Calculate Qf_in and cf_in for RO model**
     #Qf_in = float(Q_RWPW) * 24  # Feed flow rate to RO [m³/h]
-  
+
 
     # **Call run_RO_model**
     #results = run_RO_model(Qf_in, params['c_rain'])
@@ -150,7 +150,7 @@ def flowrates_from_RW(PW, RW, PGW, PW_capacity, PGW_capacity, lvl_of_PW, flag):
     else:
         if PW < 0:
             PW = 0
-        RW_PW_Fill = PW_capacity - PW 
+        RW_PW_Fill = PW_capacity - PW
         RW_PGW_Fill = PGW_capacity - PGW
 
         # New condition: If PW tank is more than 20% full, do not refill it.
@@ -174,13 +174,13 @@ def purge_pgw_tank(PGW_volume, C_PGW_limit, C_PGW, max_PURGE_rate):
     """
     Purges water from the PGW tank when contaminant concentration exceeds the limit.
     Attempts to purge the entire PGW tank volume or up to max_PURGE_rate, whichever is less.
-    
+
     Parameters:
     - PGW_volume (float): Current volume in the PGW tank.
     - C_PGW_limit (float): Contaminant concentration limit.
     - C_PGW (float): Current contaminant concentration in PGW.
     - max_PURGE_rate (float): Maximum allowable purge rate.
-    
+
     Returns:
     - PGW_volume (float): Updated PGW volume after purging.
     - actual_PURGE (float): Actual amount purged.
@@ -191,7 +191,7 @@ def purge_pgw_tank(PGW_volume, C_PGW_limit, C_PGW, max_PURGE_rate):
         PGW_volume -= actual_PURGE
     else:
         actual_PURGE = 0  # No purging needed
-    
+
     return PGW_volume, actual_PURGE
 
 def cap_tank_volume(volume, capacity):
@@ -237,7 +237,7 @@ def conditional_checks(y, params, flag):
     #PGW = empty_pgw_tank(PGW, params['PGW_capacity'])
     #RW = empty_pgw_tank(RW, params['RW_capacity'])
     RW = refill_rw_tank(RW, params['RW_capacity'])  # Refill mechanism
-   
+
     params['PURGE'] = actual_PURGE
 
     y = [RW, PW, PGW, BW, C_PGW]

@@ -1,4 +1,4 @@
-"""Original two-stage RO membrane equations, extracted from models_kg.py.
+"""Original two-stage RO membrane equations.
 Not invoked by default in the fast neighbourhood exercise; can be called for calibration.
 """
 import numpy as np
@@ -7,10 +7,10 @@ import time
 def total_mgL_to_mmol_m3(total_mgL):
     """
     Converts total rainwater concentration in mg/L to mmol/m³ based on assumed ion composition.
-    
+
     Args:
         total_mgL (float): Total concentration of dissolved solids in mg/L.
-    
+
     Returns:
         tuple: (individual concentrations in mmol/m³, total concentration in mmol/m³)
     """
@@ -22,14 +22,14 @@ def total_mgL_to_mmol_m3(total_mgL):
         "Mg2+": {"percentage": 10, "molar_mass": 24.31},  # Magnesium
         "K+": {"percentage": 10, "molar_mass": 39.10},  # Potassium
     }
-    
+
     individual_mmol_m3 = {}
     for ion, properties in ion_composition.items():
         # Calculate mg/L for each ion
         ion_mgL = (properties["percentage"] / 100) * total_mgL
         # Convert to mmol/m³
         individual_mmol_m3[ion] = (ion_mgL / properties["molar_mass"]) * 1000
-    
+
     # Sum all concentrations for total mmol/m³
     total_mmol_m3 = sum(individual_mmol_m3.values())
     return individual_mmol_m3, total_mmol_m3

@@ -46,7 +46,7 @@ STREAMS=['bw_to_sewer','grey_to_sewer','purge_to_sewer','overflow_to_sewer']
 
 def node_boundary(households, days, quality=None, assignment=None):
     """Map each household to one sewer node; preserve daily volume and loads.
-    Default assignment matches the KG (household index modulo three).
+    Default assignment matches the KG.
     COD here means biodegradable COD (SS + XS), not total COD.
     """
     f=households.copy()
